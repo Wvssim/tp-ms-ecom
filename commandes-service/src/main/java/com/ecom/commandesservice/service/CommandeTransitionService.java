@@ -137,9 +137,10 @@ public class CommandeTransitionService {
             return;
         }
 
-        // Confirmation : fin de la saga.
-        CommandePayload confirmeePayload = recuPayload.avecStatut(cible.name());
-        CommandeConfirmeeEvent confirmee = CommandeConfirmeeEvent.depuis(recu, confirmeePayload);
-        publisher.publier(confirmee);
+        if (cible == StatutCommande.CONFIRMEE) {
+            CommandePayload confirmeePayload = recuPayload.avecStatut(cible.name());
+            CommandeConfirmeeEvent confirmee = CommandeConfirmeeEvent.depuis(recu, confirmeePayload);
+            publisher.publier(confirmee);
+        }
     }
 }

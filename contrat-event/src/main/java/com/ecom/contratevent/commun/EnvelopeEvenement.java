@@ -9,7 +9,7 @@ public interface EnvelopeEvenement {
     /** Identifiant de cette occurrence : sert à détecter un rejeu. */
     UUID eventId();
 
-    /** Version du contrat. Initialement 1. */
+    /** Version du contrat. */
     int eventVersion();
 
     /** Horodatage UTC de création, format ISO-8601. */

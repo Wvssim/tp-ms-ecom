@@ -10,6 +10,10 @@
 # ===========================================================================
 set -euo pipefail
 
+# Git Bash reecrit les chemins absolus passes a docker.exe : sans cela,
+# /opt/kafka/bin/kafka-topics.sh devient C:/Program Files/Git/opt/...
+export MSYS_NO_PATHCONV=1
+
 KAFKA_CONTAINER="${KAFKA_CONTAINER:-kafka}"
 KAFKA_BROKER="${KAFKA_BROKER:-kafka:29092}"
 PARTITIONS="${PARTITIONS:-3}"

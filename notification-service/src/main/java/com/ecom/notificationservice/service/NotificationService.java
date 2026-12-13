@@ -27,8 +27,7 @@ public class NotificationService {
     }
 
     public void envoyerEmail(NotificationEmailDto notificationEmailDto) {
-        // Construction du message.
-        SimpleMailMessage message=new SimpleMailMessage();
+        SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom("noreply@ecom.com");
         message.setTo(notificationEmailDto.destinataire());
         message.setText(notificationEmailDto.contenu());

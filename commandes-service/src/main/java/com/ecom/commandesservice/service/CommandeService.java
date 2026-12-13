@@ -52,7 +52,7 @@ public class CommandeService {
         CommandeCreeeEvent evenement = CommandeCreeeEvent.creer(payload, idempotencyKey);
         eventPublisher.publier(evenement);
 
-        // La vue naît dans la même transaction que l'écriture.
+        // Vue et écriture partagent la transaction : les deux modèles restent cohérents.
         projection.projeter(payload, StatutCommande.EN_ATTENTE_CLIENT, null);
 
         return enregistree;
