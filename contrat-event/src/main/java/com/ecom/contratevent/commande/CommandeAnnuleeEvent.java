@@ -5,10 +5,7 @@ import com.ecom.contratevent.commun.EnvelopeEvenement;
 
 import java.util.UUID;
 
-/**
- * Fait : la commande est annulée (client ou stock refusé).
- * Publié par {@code commandes-service}.
- */
+/** Commandes-service publie l'annulation de la commande. */
 public record CommandeAnnuleeEvent(
         UUID eventId, int eventVersion, String occurredAt,
         String correlationId, UUID causationId,

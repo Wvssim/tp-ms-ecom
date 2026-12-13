@@ -145,7 +145,8 @@ public class ReservationService {
             BigDecimal sousTotal = produit.getPrix().multiply(
                     BigDecimal.valueOf(ligne.quantite()));
             enrichies.add(new CommandePayload.LigneCommandePayload(
-                    ligne.produitId(), ligne.quantite(), produit.getPrix(), sousTotal));
+                    ligne.produitId(), ligne.quantite(), produit.getPrix(), sousTotal,
+                    produit.getNom(), produit.getDescription(), produit.getSku()));
             total = total.add(sousTotal);
         }
         return commande.avecPrix(enrichies, total);

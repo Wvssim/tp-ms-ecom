@@ -16,11 +16,7 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     Commande findCommandeById(Long numCommande);
     Optional<Commande> findCommandeByIdempotencyKey(String idempotencyKey);
 
-    /**
-     * Transition conditionnelle : la condition est dans le SQL, jamais dans
-     * un {@code if} en mémoire. Retourne le nombre de lignes modifiées ;
-     * {@code 0} = rejeu ou message trop tardif, ce n'est pas une erreur.
-     */
+    /** Transition conditionnelle ; 0 ligne modifiée signale un rejeu, ce n'est pas une erreur. */
     @Modifying
     @Query("UPDATE Commande c SET c.statut = :nouveau WHERE c.id = :id AND c.statut IN :attendus")
     int transitionner(@Param("id") Long id,

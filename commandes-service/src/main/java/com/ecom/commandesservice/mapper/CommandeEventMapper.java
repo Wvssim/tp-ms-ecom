@@ -9,10 +9,7 @@ import org.mapstruct.Mapping;
 import java.time.Instant;
 import java.util.Date;
 
-/**
- * Seul endroit où l'entité JPA {@link Commande} devient un
- * {@link CommandePayload} : le contrat partagé ne connaît ni JPA ni Spring.
- */
+/** Conversion de l'entité Commande vers le payload partagé. */
 @Mapper(componentModel = "spring")
 public interface CommandeEventMapper {
 

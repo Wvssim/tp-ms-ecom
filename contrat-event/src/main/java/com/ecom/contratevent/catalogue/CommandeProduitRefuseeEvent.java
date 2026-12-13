@@ -5,10 +5,7 @@ import com.ecom.contratevent.commun.EnvelopeEvenement;
 
 import java.util.UUID;
 
-/**
- * Fait : le stock ne permet pas de réserver, rien n'a été débité.
- * Publié par {@code catalogue-service} (consommé par commandes).
- */
+/** Catalogue-service publie le refus de réservation. */
 public record CommandeProduitRefuseeEvent(
         UUID eventId, int eventVersion, String occurredAt,
         String correlationId, UUID causationId,

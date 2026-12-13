@@ -5,10 +5,7 @@ import com.ecom.contratevent.commun.EnvelopeEvenement;
 
 import java.util.UUID;
 
-/**
- * Fait : le client de la commande est accepté.
- * Publié par {@code clients-service} (consommé par catalogue et commandes).
- */
+/** Clients-service publie l'acceptation du client. */
 public record CommandeClientValideeEvent(
         UUID eventId, int eventVersion, String occurredAt,
         String correlationId, UUID causationId,

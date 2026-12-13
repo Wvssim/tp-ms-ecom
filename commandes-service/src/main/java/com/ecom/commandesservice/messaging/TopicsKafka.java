@@ -4,11 +4,7 @@ import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * Les sept topics de la saga, injectés depuis la configuration. Le
- * constructeur est explicite : les {@code @Value} portent sur ses paramètres,
- * et non sur des champs.
- */
+/** Topics de la saga, injectés depuis la configuration. */
 @Getter
 @Component
 public class TopicsKafka {

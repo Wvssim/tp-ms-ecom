@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
-/** Vue enrichie : nom et e-mail du client, détail des produits, lus par OpenFeign. */
+/** Vue enrichie : nom et e-mail du client, détail des produits, lus dans la vue de lecture. */
 @Data
 public class CommandeDtoFull implements Serializable {
     Long id;

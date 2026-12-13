@@ -3,11 +3,7 @@ package com.ecom.contratevent.commun;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Enveloppe commune aux sept événements de la saga. Elle ne transporte que
- * des métadonnées de traçabilité ; la charge métier est portée par
- * {@link CommandePayload}.
- */
+/** Métadonnées de traçabilité communes aux événements de la saga. */
 public interface EnvelopeEvenement {
 
     /** Identifiant de cette occurrence : sert à détecter un rejeu. */

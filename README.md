@@ -1,5 +1,5 @@
 # MS-Ecom
-## Jalon V8.1 : Fiabiliser la saga — outbox transactionnelle et journal des faits traités
+## Jalon V8.2 : CQRS — séparer le modèle de lecture du modèle d'écriture
 Projet pédagogique réalisé dans le cadre de l’apprentissage par projet de la formation **J2EE avancé et Spring Boot**, destinée aux étudiants de **5e année d’ingénierie en développement à l’EMSI**, enseignée par **M. KHALIL Salim**.
 
 Application e-commerce minimale. Le processus de commande est piloté par une
@@ -54,14 +54,21 @@ Les noms de topics se lisent `commande.<ce qui est traité>.<fait au passé>` : 
 Les deux mécanismes vont ensemble : l’outbox supprime la perte, le journal
 supprime le double effet.
 
+## Modèles d'écriture et de lecture
+
+`commandes-service` sépare ses deux modèles. Les tables `commande` et
+`lignecommande` portent l’écriture ; `commande_vue` et `ligne_commande_vue`
+servent les lectures. La vue est écrite à la création de la commande, puis mise
+à jour par les événements de la saga ; les GET ne lisent qu’elle.
+
 ## Environnement
 
 - Java 17, Spring Boot, Maven.
 - Kafka (broker unique KRaft) + Kafka UI (`http://localhost:8090`) et Mailpit
   (`http://localhost:8025`), via `docker-compose.yml`.
-- Bases H2 sur fichier (`data/`) : `commandesdb`, `cataloguedb`, `clientsdb`,
-  `notifdb` — l’état métier, l’outbox et le journal des faits traités
-  survivent au redémarrage.
+- Bases H2 sur fichier (`data/`), une par service ; `commandes` y range ses
+  deux modèles (écriture et lecture). `catalogue` et `clients` rejouent leurs
+  jeux de démonstration via `data.sql`.
 
 ## Diagramme de classes
 ![diagramme-class.png](diagramme-class.png)

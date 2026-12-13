@@ -36,8 +36,9 @@ public class ValidationClientService {
         Optional<Client> client = clientRepository.findById(clientId);
 
         if (client.isPresent() && client.get().getEtat() == ETAT_ACCEPTE) {
-            // L'e-mail du client est figé dans le payload.
-            var enrichi = event.commande().avecEmailClient(client.get().getEmail());
+            // Le nom et l'e-mail du client sont figés dans le payload.
+            var enrichi = event.commande().avecClient(
+                    client.get().getName(), client.get().getEmail());
             publisher.publierValidee(
                     CommandeClientValideeEvent.depuis(event, enrichi));
             log.info("[Saga] client.validee publié : commandeId={} clientId={} email={} ",

@@ -1,72 +1,29 @@
 package com.ecom.commandesservice.service;
 
-import com.ecom.commandesservice.dto.CommandeDtoFull;
-import com.ecom.commandesservice.dto.LigneCommandeDtoFull;
 import com.ecom.commandesservice.entite.Commande;
 import com.ecom.commandesservice.entite.LigneCommande;
 import com.ecom.commandesservice.enums.StatutCommande;
-import com.ecom.commandesservice.exception.RessourceIntrouvableException;
-import com.ecom.commandesservice.feignClient.ClientDto;
-import com.ecom.commandesservice.feignClient.ProduitDto;
-import com.ecom.commandesservice.feignClient.ResilientRequests;
 import com.ecom.commandesservice.mapper.CommandeEventMapper;
-import com.ecom.commandesservice.mapper.CommandeMapperDetailFull;
 import com.ecom.commandesservice.messaging.CommandeEventPublisher;
 import com.ecom.commandesservice.repository.CommandeRepository;
 import com.ecom.contratevent.commande.CommandeCreeeEvent;
 import com.ecom.contratevent.commun.CommandePayload;
-import io.github.resilience4j.ratelimiter.RequestNotPermitted;
-import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
-import java.util.List;
 import java.util.Optional;
 
+/** Crée la commande, son événement et la vue de lecture, dans une seule transaction. */
 @Service
 @AllArgsConstructor
 public class CommandeService {
 
     private final CommandeRepository commandeRepository;
-    private final ResilientRequests resilientRequests;
-    private final CommandeMapperDetailFull commandeMapperDetailFull;
     private final CommandeEventMapper eventMapper;
     private final CommandeEventPublisher eventPublisher;
-
-    public List<Commande> listallCommande() {
-        return commandeRepository.findAll();
-    }
-
-    public Commande getCommandeById(Long id) {
-        return commandeRepository.findById(id)
-                .orElseThrow(() -> new RessourceIntrouvableException("Commande introuvable"));
-    }
-
-    @RateLimiter(name = "consultation", fallbackMethod = "ConsultationLimitee")
-    @Transactional(readOnly = true)
-    public CommandeDtoFull getCommandeFullById(Long id) {
-        Commande commande = commandeRepository.findById(id)
-                .orElseThrow(() -> new RessourceIntrouvableException("Commande introuvable"));
-        CommandeDtoFull commandeDtoFull = commandeMapperDetailFull.toDto(commande);
-
-        ClientDto client = resilientRequests.getClientByIdFb(commande.getClientId());
-        commandeDtoFull.setClientEmail(client.getEmail());
-        commandeDtoFull.setClientName(client.getName());
-        for (LigneCommandeDtoFull ligne : commandeDtoFull.getLignesCommande()) {
-            ProduitDto produit = resilientRequests.getProduitByIdFb(ligne.getProduitId());
-            ligne.setProduitsku(produit.getSku());
-            ligne.setProduitNom(produit.getNom());
-            ligne.setProduitDescription(produit.getDescription());
-        }
-        return commandeDtoFull;
-    }
-
-    public CommandeDtoFull ConsultationLimitee(Long id, RequestNotPermitted cause) {
-        Commande commande = this.getCommandeById(id);
-        return commandeMapperDetailFull.toDto(commande);
-    }
+    private final ProjectionCommandeService projection;
 
     /** Enregistre la commande et son fait {@code commande.cree} dans la même transaction. */
     @Transactional
@@ -91,11 +48,12 @@ public class CommandeService {
 
         Commande enregistree = commandeRepository.save(commande);
 
-        // L'événement est construit ici : plus aucune lecture d'entité après le commit.
         CommandePayload payload = eventMapper.toPayload(enregistree);
-
         CommandeCreeeEvent evenement = CommandeCreeeEvent.creer(payload, idempotencyKey);
         eventPublisher.publier(evenement);
+
+        // La vue naît dans la même transaction que l'écriture.
+        projection.projeter(payload, StatutCommande.EN_ATTENTE_CLIENT, null);
 
         return enregistree;
     }

@@ -13,11 +13,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-/**
- * Consommateur des faits auxquels commandes-service réagit. La charge arrive
- * en JSON brut ({@code StringDeserializer}) : le type est choisi selon le
- * topic dans chaque listener.
- */
+/** Consomme les faits de la saga et délègue aux transitions d'état. */
 @Slf4j
 @Component
 @AllArgsConstructor

@@ -4,16 +4,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * Snapshot immuable de la commande, transporté par chaque événement. Il est
- * complété au fil de la saga : le client y ajoute l'e-mail, le catalogue les
- * prix. Un consommateur n'a jamais besoin d'interroger un autre service.
- *
- * @param statut statut de la commande au moment de la publication
- */
+/** Snapshot de la commande, enrichi au fil de la saga ; le statut est celui de l'émission. */
 public record CommandePayload(
         Long id,
         Long clientId,
+        String idempotencyKey,
+        String clientName,
         String emailClient,
         Instant dateCommande,
         List<LigneCommandePayload> lignesCommande,
@@ -21,34 +17,35 @@ public record CommandePayload(
         String statut
 ) {
 
+    /** Ligne enrichie par catalogue-service : prix et libellé figés. */
     public record LigneCommandePayload(
             Long produitId,
             int quantite,
             BigDecimal prixUnitaire,
-            BigDecimal sousTotal
+            BigDecimal sousTotal,
+            String nom,
+            String description,
+            String sku
     ) {}
 
     /** Copie immuable avec un autre statut. */
     public CommandePayload avecStatut(String nouveauStatut) {
         return new CommandePayload(
-                id, clientId, emailClient, dateCommande,
-                lignesCommande, prixTotal, nouveauStatut
-        );
+                id, clientId, idempotencyKey, clientName, emailClient, dateCommande,
+                lignesCommande, prixTotal, nouveauStatut);
     }
 
-    /** Copie immuable avec l'e-mail figé par clients-service. */
-    public CommandePayload avecEmailClient(String email) {
+    /** Copie immuable avec le nom et l'e-mail figés par clients-service. */
+    public CommandePayload avecClient(String nom, String email) {
         return new CommandePayload(
-                id, clientId, email, dateCommande,
-                lignesCommande, prixTotal, statut
-        );
+                id, clientId, idempotencyKey, nom, email, dateCommande,
+                lignesCommande, prixTotal, statut);
     }
 
-    /** Copie immuable avec les prix figés par catalogue-service. */
+    /** Copie immuable avec les prix et libellés figés par catalogue-service. */
     public CommandePayload avecPrix(List<LigneCommandePayload> lignes, BigDecimal total) {
         return new CommandePayload(
-                id, clientId, emailClient, dateCommande,
-                lignes, total, statut
-        );
+                id, clientId, idempotencyKey, clientName, emailClient, dateCommande,
+                lignes, total, statut);
     }
 }

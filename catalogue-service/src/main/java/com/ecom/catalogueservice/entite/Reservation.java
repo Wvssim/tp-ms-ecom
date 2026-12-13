@@ -7,10 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
-/**
- * Réservation du stock d'une commande. L'unicité de {@code commande_id}
- * empêche un rejeu de créer une seconde réservation.
- */
+/** Réservation du stock d'une commande ; commande_id est unique. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

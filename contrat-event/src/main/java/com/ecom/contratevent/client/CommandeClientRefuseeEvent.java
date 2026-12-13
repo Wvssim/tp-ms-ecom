@@ -5,10 +5,7 @@ import com.ecom.contratevent.commun.EnvelopeEvenement;
 
 import java.util.UUID;
 
-/**
- * Fait : le client de la commande est refusé.
- * Publié par {@code clients-service} (consommé par commandes).
- */
+/** Clients-service publie le refus du client. */
 public record CommandeClientRefuseeEvent(
         UUID eventId, int eventVersion, String occurredAt,
         String correlationId, UUID causationId,
