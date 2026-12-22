@@ -1,0 +1,20 @@
+package com.ecom.contratevent.commande;
+
+import com.ecom.contratevent.commun.CommandePayload;
+import com.ecom.contratevent.commun.EnvelopeEvenement;
+
+import java.util.UUID;
+
+/** Publie par commandes-service quand le stock est reserve : consomme par notification-service. */
+public record CommandeConfirmeeEvent(
+        UUID eventId, int eventVersion, String occurredAt,
+        String correlationId, UUID causationId,
+        CommandePayload commande
+) implements EnvelopeEvenement {
+
+    public static CommandeConfirmeeEvent depuis(EnvelopeEvenement source, CommandePayload commande) {
+        return new CommandeConfirmeeEvent(
+                EnvelopeEvenement.occurrence(), 1, EnvelopeEvenement.maintenant(),
+                source.correlationId(), source.eventId(), commande);
+    }
+}
