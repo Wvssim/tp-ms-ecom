@@ -23,9 +23,10 @@ public class LigneCommande {
     @Column(nullable = false)
     private Long produitId;
     private int quantite;
-    @Column(nullable = false, precision = 19, scale = 2)
-    private BigDecimal prixUnitaire = BigDecimal.ZERO;
-    @Column(nullable = false, precision = 19, scale = 2)
-    private BigDecimal sousTotal = BigDecimal.ZERO;
+    /** Rempli par catalogue-service lors de commande.produit.reservee (Sec.4.4) : null avant. */
+    @Column(precision = 19, scale = 2)
+    private BigDecimal prixUnitaire;
+    @Column(precision = 19, scale = 2)
+    private BigDecimal sousTotal;
 }
 

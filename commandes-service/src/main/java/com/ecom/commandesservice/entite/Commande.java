@@ -32,9 +32,10 @@ public class Commande {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<LigneCommande> lignesCommande = new ArrayList<>();
-    @Column(nullable = false, precision = 19, scale = 2)
-    private BigDecimal prixTotal = BigDecimal.ZERO;
+    /** Rempli par catalogue-service lors de commande.produit.reservee (Sec.4.4) : null avant. */
+    @Column(precision = 19, scale = 2)
+    private BigDecimal prixTotal;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StatutCommande statut = StatutCommande.EN_ATTENTE;
+    private StatutCommande statut = StatutCommande.EN_ATTENTE_CLIENT;
 }

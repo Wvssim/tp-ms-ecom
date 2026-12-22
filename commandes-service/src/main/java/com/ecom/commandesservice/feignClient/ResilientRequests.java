@@ -1,6 +1,5 @@
 package com.ecom.commandesservice.feignClient;
 
-import com.ecom.commandesservice.exception.ServiceExterneIndisponibleException;
 import feign.FeignException;
 import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -50,28 +49,6 @@ public class ResilientRequests {
         return produit;
     }
 
-    // ========== Création : repli strict (exception 503) ==========
-
-    @Retry(name = "clients-service", fallbackMethod = "clientIndisponible")
-    @CircuitBreaker(name = "clients-service")
-    @Bulkhead(name = "clients-service")
-    public ClientDto getClientByIdStrict(Long id) {
-        ClientDto client = clientsRequest.getClientById(id);
-        mettreEnCache("clients", id, client);
-        log.info("Client {} put in cache", id);
-        return client;
-    }
-
-    @Retry(name = "catalogue-service", fallbackMethod = "produitIndisponible")
-    @CircuitBreaker(name = "catalogue-service")
-    @Bulkhead(name = "catalogue-service")
-    public ProduitDto getProduitByIdStrict(Long id) {
-        ProduitDto produit = produitRequest.getProduitById(id);
-        mettreEnCache("produits", id, produit);
-        log.info("Produit {} put in cache", id);
-        return produit;
-    }
-
     // ========== Fallbacks ==========
 
     private ClientDto clientDeRepli(Long id, RuntimeException ex) {
@@ -90,22 +67,6 @@ public class ResilientRequests {
         ProduitDto enCache = lireCache("produits", id, ProduitDto.class);
         log.info("Produit {} loaded from cache OR null", id);
         return enCache != null ? enCache : new ProduitDto(id, null, null, null, null, null);
-    }
-
-    private ClientDto clientIndisponible(Long id, RuntimeException ex) {
-        if (!estIndisponible(ex)) {
-            throw ex;
-        }
-        throw new ServiceExterneIndisponibleException(
-                "Clients-Service est momentanément indisponible. Réessayez dans quelques instants.");
-    }
-
-    private ProduitDto produitIndisponible(Long id, RuntimeException ex) {
-        if (!estIndisponible(ex)) {
-            throw ex;
-        }
-        throw new ServiceExterneIndisponibleException(
-                "Le Catalogue-Service est momentanément indisponible. Réessayez dans quelques instants.");
     }
 
     private boolean estIndisponible(RuntimeException cause) {

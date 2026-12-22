@@ -3,37 +3,39 @@ package com.ecom.commandesservice.service;
 import com.ecom.commandesservice.dto.CommandeDtoFull;
 import com.ecom.commandesservice.dto.LigneCommandeDtoFull;
 import com.ecom.commandesservice.entite.Commande;
-import com.ecom.commandesservice.entite.LigneCommande;
 import com.ecom.commandesservice.enums.StatutCommande;
 import com.ecom.commandesservice.exception.RessourceIntrouvableException;
-import com.ecom.commandesservice.feignClient.*;
+import com.ecom.commandesservice.feignClient.ClientDto;
+import com.ecom.commandesservice.feignClient.ProduitDto;
+import com.ecom.commandesservice.feignClient.ResilientRequests;
 import com.ecom.commandesservice.mapper.CommandeMapperDetailFull;
+import com.ecom.commandesservice.messaging.CommandeEventPublisher;
 import com.ecom.commandesservice.repository.CommandeRepository;
+import com.ecom.commandesservice.util.TransactionUtils;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.math.BigDecimal;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class CommandeService {
     private final CommandeRepository commandeRepository;
     private final ResilientRequests resilientRequests;
-    private final ProduitRequest produitRequest;
     private final CommandeMapperDetailFull commandeMapperDetailFull;
+    private final CommandeEventPublisher commandeEventPublisher;
 
     public CommandeService(CommandeRepository commandeRepository,
                            ResilientRequests resilientRequests,
-                           ProduitRequest produitRequest,
-                           CommandeMapperDetailFull commandeMapperDetailFull) {
+                           CommandeMapperDetailFull commandeMapperDetailFull,
+                           CommandeEventPublisher commandeEventPublisher) {
         this.commandeRepository = commandeRepository;
         this.resilientRequests = resilientRequests;
-        this.produitRequest = produitRequest;
         this.commandeMapperDetailFull = commandeMapperDetailFull;
+        this.commandeEventPublisher = commandeEventPublisher;
     }
 
     public List<Commande> listallCommande() {
@@ -45,6 +47,7 @@ public class CommandeService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Commande introuvable"));
     }
 
+    // GET reste synchrone (Sec.1) : lecture tolerante via Feign, avec repli cache/vide.
     @RateLimiter(name = "consultation", fallbackMethod = "ConsultationLimitee")
     @Transactional(readOnly = true)
     public CommandeDtoFull getCommandeFullById(Long id) {
@@ -68,6 +71,12 @@ public class CommandeService {
          return commandeMapperDetailFull.toDto(commande);
     }
 
+    /**
+     * LIVRABLE V8.0 Sec.4.4/Sec.8.5 : la commande est enregistree immediatement, sans
+     * appeler les autres services (ni lecture, ni ecriture). Les quantites sont connues,
+     * les prix et l'e-mail du client ne le sont pas encore : ils seront remplis au fil
+     * du flux par clients-service puis catalogue-service.
+     */
     @Transactional
     public Commande createCommande(Commande commande, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()
@@ -75,57 +84,18 @@ public class CommandeService {
             throw new IllegalArgumentException("Clé d’idempotence invalide");
         }
 
-        Optional<Commande> commandeExistante =commandeRepository.findCommandeByIdempotencyKey(idempotencyKey);
-
+        Optional<Commande> commandeExistante = commandeRepository.findCommandeByIdempotencyKey(idempotencyKey);
         if (commandeExistante.isPresent()) {
             throw new IllegalArgumentException("Opération déjà traitée");
         }
         commande.setIdempotencyKey(idempotencyKey);
-
-        ClientDto client = resilientRequests.getClientByIdStrict(commande.getClientId());
-        if (!Integer.valueOf(1).equals(client.getEtat())) {
-            throw new IllegalArgumentException("Client suspendu");
-        }
-        Map<Long, Integer> listeProduitIdQuantite= new HashMap<>();
-        BigDecimal prixTotal = BigDecimal.ZERO;
-        for (LigneCommande ligne : commande.getLignesCommande()) {
-            ProduitDto produit = resilientRequests.getProduitByIdStrict(ligne.getProduitId());
-
-            if (produit.getQteStock().longValue() < ligne.getQuantite()) {
-                throw new IllegalArgumentException("Stock insuffisant pour le produit "+ ligne.getProduitId());
-            }
-            BigDecimal prixUnitaire = produit.getPrix();
-            BigDecimal sousTotal = prixUnitaire.multiply(BigDecimal.valueOf(ligne.getQuantite()));
-
-            ligne.setPrixUnitaire(prixUnitaire);
-            ligne.setSousTotal(sousTotal);
-            ligne.setCommande(commande);
-            prixTotal = prixTotal.add(sousTotal);
-            listeProduitIdQuantite.put(ligne.getProduitId(), ligne.getQuantite());
-        }
-        commande.setPrixTotal(prixTotal);
         commande.setDateCommande(new Date());
-        commande.setStatut(StatutCommande.EN_ATTENTE);
-        Commande savedccommande=commandeRepository.save(commande);
+        commande.setStatut(StatutCommande.EN_ATTENTE_CLIENT);
+        Commande savedCommande = commandeRepository.save(commande);
 
-        // LIVRABLE V8.0 étape 3 : l'ancien flux (ordre synchrone de reservation de stock,
-        // notification email synchrone post-commit) est retire ici. La chregraphie par
-        // evenements (publication de commande.cree, puis reaction aux faits recus) est
-        // ajoutee a l'etape 4.
-        ReservationStockDto reservation = new ReservationStockDto(listeProduitIdQuantite);
-        afterCommit(() -> produitRequest.updatestock(reservation));
+        // LIVRABLE V8.0 Sec.8.7 : publication apres le commit, jamais dans la transaction.
+        TransactionUtils.afterCommit(() -> commandeEventPublisher.publierCreation(savedCommande));
 
-        return savedccommande;
-    }
-
-    private void afterCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        action.run();
-                    }
-                }
-        );
+        return savedCommande;
     }
 }
