@@ -8,7 +8,6 @@ import com.ecom.commandesservice.enums.StatutCommande;
 import com.ecom.commandesservice.exception.RessourceIntrouvableException;
 import com.ecom.commandesservice.feignClient.*;
 import com.ecom.commandesservice.mapper.CommandeMapperDetailFull;
-import com.ecom.commandesservice.messaging.NotificationPublisher;
 import com.ecom.commandesservice.repository.CommandeRepository;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -26,18 +25,15 @@ public class CommandeService {
     private final ResilientRequests resilientRequests;
     private final ProduitRequest produitRequest;
     private final CommandeMapperDetailFull commandeMapperDetailFull;
-    private final NotificationPublisher notificationPublisher;
 
     public CommandeService(CommandeRepository commandeRepository,
                            ResilientRequests resilientRequests,
                            ProduitRequest produitRequest,
-                           CommandeMapperDetailFull commandeMapperDetailFull,
-                           NotificationPublisher notificationPublisher) {
+                           CommandeMapperDetailFull commandeMapperDetailFull) {
         this.commandeRepository = commandeRepository;
         this.resilientRequests = resilientRequests;
         this.produitRequest = produitRequest;
         this.commandeMapperDetailFull = commandeMapperDetailFull;
-        this.notificationPublisher = notificationPublisher;
     }
 
     public List<Commande> listallCommande() {
@@ -112,20 +108,12 @@ public class CommandeService {
         commande.setStatut(StatutCommande.EN_ATTENTE);
         Commande savedccommande=commandeRepository.save(commande);
 
-        // Données de notification préparées avant afterCommit (accès à client et commande sauvegardée)
-        final String emailDestinataire = client.getEmail();
-        final String emailSujet = "Commande n° " + commande.getId() + " enregistrée";
-        final String emailContenu = "Bonjour " + client.getName()
-                + ", votre commande n° " + commande.getId()
-                + " a été enregistrée. Montant : " + commande.getPrixTotal() + ".";
-        final Long commandeId = commande.getId();
-        final String correlationId = idempotencyKey;
+        // LIVRABLE V8.0 étape 3 : l'ancien flux (ordre synchrone de reservation de stock,
+        // notification email synchrone post-commit) est retire ici. La chregraphie par
+        // evenements (publication de commande.cree, puis reaction aux faits recus) est
+        // ajoutee a l'etape 4.
         ReservationStockDto reservation = new ReservationStockDto(listeProduitIdQuantite);
-        // Les deux actions sont exécutées APRÈS le commit de la transaction locale.
-        //  Si Kafka (ou le service catalogue) est indisponible après le commit, l'événement est perdu. L'Outbox (V8) résoudra cette limite.
         afterCommit(() -> produitRequest.updatestock(reservation));
-        afterCommit(() -> notificationPublisher.envoyer(
-                commandeId, correlationId, emailDestinataire, emailSujet, emailContenu));
 
         return savedccommande;
     }
