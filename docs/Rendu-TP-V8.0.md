@@ -1,4 +1,4 @@
-# TP V8.0 — Saga chorégraphiée : preuves de validation
+# TP V8.0 — Saga chorégraphiée : rendu
 
 Dépôt : https://github.com/Wvssim/tp-ms-ecom — branche `saga-v8` (partie du tag `v7.0`).
 
@@ -13,7 +13,7 @@ Dépôt : https://github.com/Wvssim/tp-ms-ecom — branche `saga-v8` (partie du 
 | fix | `0147a19` | `CommandePayload.dateCommande` en `String` ISO-8601 (bug trouvé au test 1, voir plus bas) |
 | fix | `c3a66b8` | Bornage des timeouts du producteur (`max.block.ms`, `request/delivery.timeout.ms`) — piège T4 |
 
-## Tests de validation (§9) — résultats observés
+## Tests de validation (§9) — résultats
 
 | Test | Scénario | Résultat observé |
 |---|---|---|
@@ -25,7 +25,7 @@ Dépôt : https://github.com/Wvssim/tp-ms-ecom — branche `saga-v8` (partie du 
 | **T3** reprise | `notification-service` arrêté, commande passée | commande **CONFIRMEE** immédiatement ; e-mail « Commande n° 67 confirmée » envoyé au redémarrage, sans renvoi des précédents |
 | **T4** perte | `docker stop kafka`, commande passée | **202 en 12 ms** (pas de blocage) ; commande 68 figée en `EN_ATTENTE_CLIENT` ; log `ERROR` « Echec de publication sur commande.cree pour commandeId=68 » ; après `docker start kafka`, le système repart (commande 69 CONFIRMEE) mais la 68 reste figée |
 
-Captures : `docs/preuves-v8.0/` — `mailpit-emails.jpg`, `kafka-ui-commande.confirmee.jpg` (clé = `commandeId`), `kafka-ui-commande.annulee.jpg`.
+Captures (aussi réunies dans le PDF `Rendu-TP-V8.0.pdf`) : `docs/captures-v8.0/` — `mailpit-emails.jpg`, `kafka-ui-commande.confirmee.jpg` (clé = `commandeId`), `kafka-ui-commande.annulee.jpg`.
 
 ## Bug trouvé et corrigé grâce aux tests réels
 
