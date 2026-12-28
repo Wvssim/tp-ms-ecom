@@ -6,14 +6,14 @@ import com.ecom.contratevent.commun.CommandePayload;
 import com.ecom.contratevent.commun.LigneCommandePayload;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.List;
 
 /**
  * LIVRABLE V8.0 Sec.8.4 : point unique de tout le projet qui transforme l'entite Commande
  * (@Entity, connue seulement ici) en CommandePayload (contrat pur, connu de tous les
  * services). Trois pieges geres explicitement : l'enum statut converti en String, la
- * Date convertie en Instant (null possible avant la creation), les lignes mappees une a une.
+ * Date convertie en String ISO-8601 (null possible avant la creation), les lignes mappees
+ * une a une.
  */
 @Component
 public class CommandeEventMapper {
@@ -22,7 +22,7 @@ public class CommandeEventMapper {
         List<LigneCommandePayload> lignes = commande.getLignesCommande().stream()
                 .map(this::versLignePayload)
                 .toList();
-        Instant dateCommande = commande.getDateCommande() == null ? null : commande.getDateCommande().toInstant();
+        String dateCommande = commande.getDateCommande() == null ? null : commande.getDateCommande().toInstant().toString();
         String statut = commande.getStatut() == null ? null : commande.getStatut().name();
         return new CommandePayload(
                 commande.getId(),

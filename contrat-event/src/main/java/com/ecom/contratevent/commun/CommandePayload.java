@@ -1,7 +1,6 @@
 package com.ecom.contratevent.commun;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 
 /**
@@ -9,12 +8,14 @@ import java.util.List;
  * enrichie progressivement au fil du flux (Sec.4.4). Un service ne prend
  * jamais la donnee d'un autre : il la recoit par le flux et la recopie
  * (copie immuable, jamais de setter).
+ * dateCommande est une String ISO-8601 (comme EnvelopeEvenement.occurredAt) :
+ * un type qui ne depend d'aucun module Jackson additionnel cote consommateur.
  */
 public record CommandePayload(
         Long id,
         Long clientId,
         String emailClient,
-        Instant dateCommande,
+        String dateCommande,
         List<LigneCommandePayload> lignesCommande,
         BigDecimal prixTotal,
         String statut
